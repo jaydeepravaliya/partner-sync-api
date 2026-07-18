@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Partner Sync — Demo Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/vue@3.4.31/dist/vue.global.prod.js"></script>
+<style>
+  :root {
+    --bg: #F6F7FA;
+    --surface: #FFFFFF;
+    --border: #E1E4EA;
+    --text: #1B2333;
+    --text-muted: #6B7280;
+    --accent: #3454D1;
+    --accent-soft: #EAEDFB;
+    --success: #0E9384;
+    --success-soft: #E3F5F1;
+    --warning: #C2790A;
+    --warning-soft: #FBF0DF;
+    --danger: #C0362C;
+    --danger-soft: #FBEAE8;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .mono {
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  #app { min-height: 100vh; }
+
+  /* --- Top bar --- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .brand span { color: var(--accent); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .role-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .btn-link {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  /* --- Login screen --- */
+  .login-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 340px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px 28px;
+  }
+  .login-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 6px;
+  }
+  .login-card h1 {
+    font-size: 18px;
+    margin: 0 0 20px;
+  }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .field input:focus, .field select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+  .btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .demo-hint {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .demo-hint button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    color: var(--accent);
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+  }
+  .error-text { color: var(--danger); font-size: 12.5px; margin-top: 8px; }
+
+  /* --- Main layout --- */
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    padding: 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .panel + .panel { margin-top: 20px; }
+  .panel h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-muted);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .line-item-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 52px 72px 24px;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .line-item-row input { width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 5px; font-size: 12.5px; font-family: inherit; }
+  .remove-line {
+    background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; line-height: 1;
+  }
+  .add-line {
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    width: 100%;
+    padding: 8px;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 12.5px;
+    margin: 4px 0 16px;
+  }
+
+  /* --- Orders list --- */
+  .order-card {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .order-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .order-id { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 13px; }
+  .order-meta { font-size: 12px; color: var(--text-muted); }
+
+  /* --- Pipeline stepper --- */
+  .pipeline { display: flex; align-items: center; margin: 10px 0; }
+  .pipeline-node-wrap { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+  .pipeline-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    z-index: 1;
+  }
+  .pipeline-dot.done { background: var(--success); border-color: var(--success); }
+  .pipeline-dot.current { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .pipeline-dot.cancelled { background: var(--danger); border-color: var(--danger); }
+  .pipeline-label { font-size: 10px; color: var(--text-muted); margin-top: 5px; text-align: center; font-family: 'IBM Plex Mono', monospace; }
+  .pipeline-line {
+    position: absolute; top: 6px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0;
+  }
+  .pipeline-line.done { background: var(--success); }
+  .pipeline-node-wrap:last-child .pipeline-line { display: none; }
+
+  .badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .badge-warning { background: var(--warning-soft); color: var(--warning); }
+  .badge-danger { background: var(--danger-soft); color: var(--danger); }
+  .badge-muted { background: var(--bg); color: var(--text-muted); }
+
+  .order-actions { margin-top: 10px; display: flex; gap: 8px; }
+  .btn-small {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .btn-small:hover { border-color: var(--danger); color: var(--danger); }
+
+  .empty-state { color: var(--text-muted); font-size: 13px; padding: 20px 0; text-align: center; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--text); color: white;
+    padding: 10px 16px; border-radius: 6px; font-size: 13px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+  }
+
+  .conflict-row {
+    border: 1px solid var(--warning);
+    background: var(--warning-soft);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    font-size: 12.5px;
+  }
+  .conflict-row .field-name { font-family: 'IBM Plex Mono', monospace; font-weight: 600; }
+
+  .sync-actions { display: flex; gap: 8px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const { createApp, ref, reactive, computed, onMounted } = Vue;
+
+const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:8000'
+  : 'http://localhost:8000'; // point this at wherever the API is actually running
+
+const PIPELINE_STAGES = ['Submitted', 'Synced to ERP', 'Shipped', 'Delivered'];
+
+const DEMO_ACCOUNTS = [
+  { label: 'Partner — Acme Supply Co', email: 'buyer@acme-supply.example', password: 'AcmeDemoPass123!' },
+  { label: 'Partner — Northwind Distribution', email: 'orders@northwind-distribution.example', password: 'NorthwindDemoPass123!' },
+  { label: 'Internal Ops', email: 'ops@partnersync.example', password: 'OpsDemoPass123!' },
+];
+
+function newLineItem() {
+  return { sku: '', description: '', quantity: 1, unit_price_cents: 0 };
+}
+
+function pipelineStageIndex(order) {
+  if (order.status === 'error') return -1;
+  if (order.fulfillment_status === 'cancelled') return -2;
+  if (order.status === 'pending_sync') return 0;
+  if (order.fulfillment_status === 'delivered') return 3;
+  if (order.fulfillment_status === 'shipped') return 2;
+  return 1; // synced, still pending/picking/backordered in the ERP
+}
+
+const App = {
+  setup() {
+    const token = ref(null);
+    const currentUser = ref(null);
+    const loginForm = reactive({ email: '', password: '' });
+    const loginError = ref('');
+    const loggingIn = ref(false);
+
+    const orders = ref([]);
+    const ordersError = ref('');
+    const conflicts = ref([]);
+    const toast = ref('');
+
+    const newOrderItems = ref([newLineItem()]);
+    const submitting = ref(false);
+    const syncing = ref(false);
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.value = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (toast.value = ''), 3500);
+    }
+
+    async function apiFetch(path, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (token.value) headers['Authorization'] = `Bearer ${token.value}`;
+      const resp = await fetch(`${API_BASE}${path}`, { ...options, headers });
+      if (!resp.ok) {
+        let detail = resp.statusText;
+        try {
+          const body = await resp.json();
+          detail = body.detail || detail;
+        } catch (e) { /* no body */ }
+        throw new Error(detail);
+      }
+      if (resp.status === 204) return null;
+      return resp.json();
+    }
+
+    async function login() {
+      loginError.value = '';
+      loggingIn.value = true;
+      try {
+        const form = new URLSearchParams();
+        form.set('username', loginForm.email);
+        form.set('password', loginForm.password);
+        const data = await apiFetch('/auth/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: form.toString(),
+        });
+        token.value = data.access_token;
+        currentUser.value = await apiFetch('/auth/me');
+        await refreshOrders();
+        if (currentUser.value.role === 'internal_ops') await refreshConflicts();
+      } catch (err) {
+        loginError.value = err.message || 'Could not sign in — is the API running on ' + API_BASE + '?';
+      } finally {
+        loggingIn.value = false;
+      }
+    }
+
+    function fillDemoAccount(account) {
+      loginForm.email = account.email;
+      loginForm.password = account.password;
+    }
+
+    function logout() {
+      token.value = null;
+      currentUser.value = null;
+      orders.value = [];
+      conflicts.value = [];
+    }
+
+    async function refreshOrders() {
+      ordersError.value = '';
+      try {
+        const data = await apiFetch('/orders?page_size=50');
+        orders.value = data.items;
+      } catch (err) {
+        ordersError.value = err.message;
+      }
+    }
+
+    async function refreshConflicts() {
+      try {
+        conflicts.value = await apiFetch('/admin/conflicts?resolved=false');
+      } catch (err) {
+        showToast('Could not load conflicts: ' + err.message);
+      }
+    }
+
+    function addLineItem() {
+      newOrderItems.value.push(newLineItem());
+    }
+    function removeLineItem(index) {
+      if (newOrderItems.value.length > 1) newOrderItems.value.splice(index, 1);
+    }
+
+    async function submitOrder() {
+      submitting.value = true;
+      try {
+        const payload = {
+          line_items: newOrderItems.value.map((li) => ({
+            sku: li.sku,
+            description: li.description || li.sku,
+            quantity: Number(li.quantity),
+            unit_price_cents: Math.round(Number(li.unit_price_cents)),
+          })),
+        };
+        const idempotencyKey = crypto.randomUUID();
+        await apiFetch('/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+          body: JSON.stringify(payload),
+        });
+        newOrderItems.value = [newLineItem()];
+        showToast('Order submitted');
+        await refreshOrders();
+      } catch (err) {
+        showToast('Could not submit order: ' + err.message);
+      } finally {
+        submitting.value = false;
+      }
+    }
+
+    async function cancelOrder(orderId) {
+      try {
+        await apiFetch(`/orders/${orderId}/cancel`, { method: 'POST' });
+        showToast('Cancellation requested');
+        await refreshOrders();
+      } catch (err) {
+        showToast('Could not cancel: ' + err.message);
+      }
+    }
+
+    async function triggerSync(direction) {
+      syncing.value = true;
+      try {
+        const result = await apiFetch(`/admin/sync/trigger?direction=${direction}`, { method: 'POST' });
+        showToast(direction === 'out'
+          ? `Sync out: ${result.processed} pushed, ${result.failed} failed`
+          : `Sync in: ${result.updated} updated, ${result.conflicts} conflicts`);
+        await refreshOrders();
+        await refreshConflicts();
+      } catch (err) {
+        showToast('Sync failed: ' + err.message);
+      } finally {
+        syncing.value = false;
+      }
+    }
+
+    async function resolveConflict(conflictId) {
+      try {
+        await apiFetch(`/admin/conflicts/${conflictId}/resolve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resolution_note: 'Resolved from demo portal' }),
+        });
+        showToast('Conflict resolved');
+        await refreshConflicts();
+      } catch (err) {
+        showToast('Could not resolve: ' + err.message);
+      }
+    }
+
+    const isOps = computed(() => currentUser.value && currentUser.value.role === 'internal_ops');
+
+    return {
+      token, currentUser, loginForm, loginError, loggingIn, login, logout, fillDemoAccount,
+      orders, ordersError, refreshOrders, conflicts, refreshConflicts,
+      newOrderItems, addLineItem, removeLineItem, submitOrder, submitting,
+      cancelOrder, triggerSync, syncing, resolveConflict,
+      isOps, toast, DEMO_ACCOUNTS, PIPELINE_STAGES, pipelineStageIndex,
+      formatCents: (c) => `$${(c / 100).toFixed(2)}`,
+    };
+  },
+  template: `
+    <div v-if="!currentUser" class="login-wrap">
+      <div class="login-card">
+        <p class="login-eyebrow">Partner Sync</p>
+        <h1>Sign in to your account</h1>
+        <form @submit.prevent="login">
+          <div class="field">
+            <label>Email</label>
+            <input type="email" v-model="loginForm.email" required autocomplete="username" />
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input type="password" v-model="loginForm.password" required autocomplete="current-password" />
+          </div>
+          <button class="btn" type="submit" :disabled="loggingIn">{{ loggingIn ? 'Signing in…' : 'Sign in' }}</button>
+          <p v-if="loginError" class="error-text">{{ loginError }}</p>
+        </form>
+        <div class="demo-hint">
+          Demo accounts (click to fill):
+          <button v-for="acc in DEMO_ACCOUNTS" :key="acc.email" type="button" @click="fillDemoAccount(acc)">
+            → {{ acc.label }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div v-else>
+      <div class="topbar">
+        <div class="brand">Partner <span>Sync</span></div>
+        <div class="topbar-right">
+          <span class="mono" style="font-size:12.5px;color:var(--text-muted)">{{ currentUser.company_name }}</span>
+          <span class="role-badge">{{ currentUser.role }}</span>
+          <button class="btn-link" @click="logout">Sign out</button>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div>
+          <div class="panel" v-if="!isOps">
+            <h2>New Order</h2>
+            <div v-for="(li, idx) in newOrderItems" :key="idx" class="line-item-row">
+              <input placeholder="SKU" v-model="li.sku" required />
+              <input placeholder="Description" v-model="li.description" />
+              <input placeholder="Qty" type="number" min="1" v-model="li.quantity" required />
+              <input placeholder="Price ¢" type="number" min="0" v-model="li.unit_price_cents" required />
+              <button type="button" class="remove-line" @click="removeLineItem(idx)" title="Remove line">×</button>
+            </div>
+            <button type="button" class="add-line" @click="addLineItem">+ Add line item</button>
+            <button class="btn" :disabled="submitting" @click="submitOrder">
+              {{ submitting ? 'Submitting…' : 'Submit Order' }}
+            </button>
+          </div>
+
+          <div class="panel" v-if="isOps">
+            <h2>Sync Controls</h2>
+            <p style="font-size:12.5px;color:var(--text-muted);margin-top:0">
+              Runs automatically every 30s via Celery beat — trigger manually here for the demo.
+            </p>
+            <div class="sync-actions">
+              <button class="btn btn-secondary" :disabled="syncing" @click="triggerSync('out')">Sync Out →</button>
+              <button class="btn btn-secondary" :disabled="syncing" @click="triggerSync('in')">← Sync In</button>
+            </div>
+          </div>
+
+          <div class="panel" v-if="isOps">
+            <h2>Open Conflicts ({{ conflicts.length }})</h2>
+            <div v-if="conflicts.length === 0" class="empty-state">No unresolved conflicts</div>
+            <div v-for="c in conflicts" :key="c.id" class="conflict-row">
+              <div class="field-name">Order #{{ c.order_id }} — {{ c.field_name }}</div>
+              <div>Platform says: <strong>{{ c.platform_value }}</strong> · ERP says: <strong>{{ c.legacy_value }}</strong></div>
+              <button class="btn-small" style="margin-top:6px" @click="resolveConflict(c.id)">Mark resolved</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>
+            Orders
+            <button class="btn-link" @click="refreshOrders">Refresh</button>
+          </h2>
+          <p v-if="ordersError" class="error-text">{{ ordersError }}</p>
+          <div v-if="orders.length === 0" class="empty-state">No orders yet</div>
+
+          <div v-for="o in orders" :key="o.id" class="order-card">
+            <div class="order-card-head">
+              <span class="order-id">Order #{{ o.id }}</span>
+              <span class="order-meta">{{ formatCents(o.total_cents) }} · {{ new Date(o.created_at).toLocaleDateString() }}</span>
+            </div>
+
+            <div v-if="o.status === 'error'">
+              <span class="badge badge-danger">Sync failed</span>
+            </div>
+            <div v-else-if="o.fulfillment_status === 'cancelled'">
+              <span class="badge badge-muted">Cancelled</span>
+            </div>
+            <div v-else class="pipeline">
+              <div v-for="(stage, i) in PIPELINE_STAGES" :key="stage" class="pipeline-node-wrap">
+                <div class="pipeline-line" :class="{ done: i < pipelineStageIndex(o) }"></div>
+                <div class="pipeline-dot" :class="{ done: i < pipelineStageIndex(o), current: i === pipelineStageIndex(o) }"></div>
+                <div class="pipeline-label">{{ stage }}</div>
+              </div>
+            </div>
+
+            <span v-if="o.fulfillment_status === 'backordered'" class="badge badge-warning">Backordered</span>
+            <span v-if="o.cancel_requested && o.fulfillment_status !== 'cancelled'" class="badge badge-warning">Cancel requested</span>
+
+            <div class="order-actions" v-if="!isOps && !o.cancel_requested && o.fulfillment_status !== 'delivered'">
+              <button class="btn-small" @click="cancelOrder(o.id)">Cancel order</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="toast" class="toast">{{ toast }}</div>
+  `,
+};
+
+createApp(App).mount('#app');
+</script>
+</body>
+</html>

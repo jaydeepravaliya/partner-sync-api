@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: partner_sync
+      POSTGRES_PASSWORD: partner_sync
+      POSTGRES_DB: partner_sync
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U partner_sync"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql+asyncpg://partner_sync:partner_sync@postgres:5432/partner_sync
+      LEGACY_DB_PATH: /app/data/legacy_erp.db
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      CORS_ALLOW_ORIGINS: '["*"]'
+    volumes:
+      - legacy_data:/app/data
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "python -m partner_sync.cli init && uvicorn partner_sync.main:app --host 0.0.0.0 --port 8000"
+
+  worker:
+    build: .
+    depends_on:
+      - api
+    environment:
+      DATABASE_URL: postgresql+asyncpg://partner_sync:partner_sync@postgres:5432/partner_sync
+      LEGACY_DB_PATH: /app/data/legacy_erp.db
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    volumes:
+      - legacy_data:/app/data
+    command: celery -A partner_sync.celery_app.celery_app worker --beat --loglevel=info
+
+volumes:
+  pgdata:
+  legacy_data:
