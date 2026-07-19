@@ -1,13 +1,28 @@
+# Python cache
 __pycache__/
 *.pyc
+
+# Virtual environments
 .venv/
 venv/
-data/
-*.db
-.env
+
+# Packaging artifacts
+build/
+dist/
+*.egg-info/
+
+# Tests and coverage
 .pytest_cache/
 .coverage
 htmlcov/
-*.egg-info/
-.DS_Store
+
+# Local data and secrets
+data/
+*.db
+.env
+
+# Frontend dependencies
 node_modules/
+
+# Operating system files
+.DS_Store
